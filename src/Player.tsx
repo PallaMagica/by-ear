@@ -66,7 +66,33 @@ export function Player({
   onError: (message: string) => void;
 }) {
   const audio = useRef<HTMLAudioElement>(null),
-    wave = useRef<HTMLDivElement>(null);
+    wave = useRef<HTMLDivElement>(null),
+    transport = useRef<HTMLDivElement>(null);
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => setCompact(!entry.isIntersecting),
+      { threshold: 0 },
+    );
+    if (transport.current) observer.observe(transport.current);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    const sync = () =>
+      document.documentElement.style.setProperty(
+        "--keyboard-inset",
+        `${Math.max(0, window.innerHeight - (viewport?.height ?? window.innerHeight) - (viewport?.offsetTop ?? 0))}px`,
+      );
+    viewport?.addEventListener("resize", sync);
+    viewport?.addEventListener("scroll", sync);
+    sync();
+    return () => {
+      viewport?.removeEventListener("resize", sync);
+      viewport?.removeEventListener("scroll", sync);
+      document.documentElement.style.removeProperty("--keyboard-inset");
+    };
+  }, []);
   const [url, setUrl] = useState(""),
     [peaks, setPeaks] = useState<number[]>([]),
     [playing, setPlaying] = useState(false),
@@ -261,189 +287,298 @@ export function Player({
       ] || 0.015,
   );
   return (
-    <section className="panel audio-panel" aria-label="Player audio">
-      <audio
-        ref={audio}
-        src={url || undefined}
-        preload="auto"
-        playsInline
-        onLoadedMetadata={() => {
-          const a = audio.current!;
-          a.currentTime = Math.min(initialPosition.current, project.duration);
-          a.preservesPitch = true;
-          a.playbackRate = project.speed;
-          setReady(true);
-        }}
-        onPlay={() => setPlaying(true)}
-        onPause={() => {
-          setPlaying(false);
-          if (audio.current)
-            update({
-              position: Math.min(project.duration, audio.current.currentTime),
-            });
-        }}
-        onTimeUpdate={() => {
-          const a = audio.current!;
-          if (project.loop && !a.paused && a.currentTime >= segment.end)
-            a.currentTime = segment.start;
-        }}
-        onEnded={() => {
-          if (project.loop) {
-            audio.current!.currentTime = segment.start;
-            audio
-              .current!.play()
-              .catch(() => onError("Tocca Play per riprendere il loop."));
-          } else {
-            setPlaying(false);
-            update({ position: project.duration });
-          }
-        }}
-        onError={() =>
-          onError(
-            "Safari o il browser non riesce a riprodurre questo audio. Prova un file WAV, MP3 o M4A.",
-          )
-        }
-      />
-      <div className="panel-heading">
-        <div>
-          <span className="eyebrow">ASCOLTA</span>
-          <h2>Una frase alla volta.</h2>
-        </div>
-        <div className="zoom-controls">
-          <button
-            className="icon-button"
-            aria-label="Riduci zoom"
-            disabled={zoom === 1}
-            onClick={() => setZoom(Math.max(1, zoom / 2))}
-          >
-            <ZoomOut size={17} />
-          </button>
-          <span>{zoom}×</span>
-          <button
-            className="icon-button"
-            aria-label="Aumenta zoom"
-            disabled={zoom === 16}
-            onClick={() => setZoom(Math.min(16, zoom * 2))}
-          >
-            <ZoomIn size={17} />
-          </button>
-        </div>
-      </div>
-      <div className="wave-wrap">
-        <div
-          className="waveform"
-          ref={wave}
-          onPointerDown={(e) => {
-            if (
-              e.target === e.currentTarget ||
-              (e.target as Element).closest("svg")
-            )
-              seek(pointerTime(e));
+    <>
+      <section className="panel audio-panel" aria-label="Player audio">
+        <audio
+          ref={audio}
+          src={url || undefined}
+          preload="auto"
+          playsInline
+          onLoadedMetadata={() => {
+            const a = audio.current!;
+            a.currentTime = Math.min(initialPosition.current, project.duration);
+            a.preservesPitch = true;
+            a.playbackRate = project.speed;
+            setReady(true);
           }}
-        >
+          onPlay={() => setPlaying(true)}
+          onPause={() => {
+            setPlaying(false);
+            if (audio.current)
+              update({
+                position: Math.min(project.duration, audio.current.currentTime),
+              });
+          }}
+          onTimeUpdate={() => {
+            const a = audio.current!;
+            if (project.loop && !a.paused && a.currentTime >= segment.end)
+              a.currentTime = segment.start;
+          }}
+          onEnded={() => {
+            if (project.loop) {
+              audio.current!.currentTime = segment.start;
+              audio
+                .current!.play()
+                .catch(() => onError("Tocca Play per riprendere il loop."));
+            } else {
+              setPlaying(false);
+              update({ position: project.duration });
+            }
+          }}
+          onError={() =>
+            onError(
+              "Safari o il browser non riesce a riprodurre questo audio. Prova un file WAV, MP3 o M4A.",
+            )
+          }
+        />
+        <div className="panel-heading">
+          <div>
+            <span className="eyebrow">ASCOLTA</span>
+            <h2>Una frase alla volta.</h2>
+          </div>
+          <div className="zoom-controls">
+            <button
+              className="icon-button"
+              aria-label="Riduci zoom"
+              disabled={zoom === 1}
+              onClick={() => setZoom(Math.max(1, zoom / 2))}
+            >
+              <ZoomOut size={17} />
+            </button>
+            <span>{zoom}×</span>
+            <button
+              className="icon-button"
+              aria-label="Aumenta zoom"
+              disabled={zoom === 16}
+              onClick={() => setZoom(Math.min(16, zoom * 2))}
+            >
+              <ZoomIn size={17} />
+            </button>
+          </div>
+        </div>
+        <div className="wave-wrap">
           <div
-            className="loop-region"
-            style={{
-              left: `${Math.max(0, percent(rangeStart))}%`,
-              width: `${Math.min(100, percent(rangeEnd)) - Math.max(0, percent(rangeStart))}%`,
+            className="waveform"
+            ref={wave}
+            onPointerDown={(e) => {
+              if (
+                e.target === e.currentTarget ||
+                (e.target as Element).closest("svg")
+              )
+                seek(pointerTime(e));
             }}
-          />
-          <svg
-            viewBox="0 0 960 120"
-            preserveAspectRatio="none"
-            aria-label="Forma d’onda del file audio"
           >
-            <line x1="0" y1="60" x2="960" y2="60" stroke="#d7e2e4" />
-            {visiblePeaks.map((p, i) => (
-              <line
-                key={i}
-                x1={i * 4 + 2}
-                x2={i * 4 + 2}
-                y1={60 - p * 105}
-                y2={60 + p * 105}
-                stroke={
-                  (i / 240) * 100 >= percent(rangeStart) &&
-                  (i / 240) * 100 <= percent(rangeEnd)
-                    ? "#0db4cf"
-                    : "#c6d6da"
-                }
-                strokeWidth="2"
-                strokeLinecap="round"
-              />
+            <div
+              className="loop-region"
+              style={{
+                left: `${Math.max(0, percent(rangeStart))}%`,
+                width: `${Math.min(100, percent(rangeEnd)) - Math.max(0, percent(rangeStart))}%`,
+              }}
+            />
+            <svg
+              viewBox="0 0 960 120"
+              preserveAspectRatio="none"
+              aria-label="Forma d’onda del file audio"
+            >
+              <line x1="0" y1="60" x2="960" y2="60" stroke="#d7e2e4" />
+              {visiblePeaks.map((p, i) => (
+                <line
+                  key={i}
+                  x1={i * 4 + 2}
+                  x2={i * 4 + 2}
+                  y1={60 - p * 105}
+                  y2={60 + p * 105}
+                  stroke={
+                    (i / 240) * 100 >= percent(rangeStart) &&
+                    (i / 240) * 100 <= percent(rangeEnd)
+                      ? "#0db4cf"
+                      : "#c6d6da"
+                  }
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                />
+              ))}
+            </svg>
+            {(["start", "end"] as const).map(
+              (b, i) =>
+                percent(segment[b]) >= 0 &&
+                percent(segment[b]) <= 100 && (
+                  <button
+                    key={b}
+                    className={`loop-handle handle-${b}`}
+                    style={{ left: `${percent(segment[b])}%` }}
+                    aria-label={`Trascina punto ${i ? "B" : "A"}`}
+                    onPointerDown={(e) => drag(e, b)}
+                    onPointerMove={(e) => {
+                      if (e.currentTarget.hasPointerCapture(e.pointerId))
+                        setBoundary(b, pointerTime(e));
+                    }}
+                  >
+                    <span>{i ? "B" : "A"}</span>
+                  </button>
+                ),
+            )}
+            {percent(position) >= 0 && percent(position) <= 100 && (
+              <div
+                className="playhead"
+                style={{ left: `${percent(position)}%` }}
+              >
+                <i />
+              </div>
+            )}
+          </div>
+          <div className="time-ruler">
+            {Array.from({ length: 5 }, (_, i) => (
+              <span key={i}>
+                {formatTime(viewStart + (viewDuration * i) / 4)}
+              </span>
             ))}
-          </svg>
-          {(["start", "end"] as const).map(
-            (b, i) =>
-              percent(segment[b]) >= 0 &&
-              percent(segment[b]) <= 100 && (
-                <button
-                  key={b}
-                  className={`loop-handle handle-${b}`}
-                  style={{ left: `${percent(segment[b])}%` }}
-                  aria-label={`Trascina punto ${i ? "B" : "A"}`}
-                  onPointerDown={(e) => drag(e, b)}
-                  onPointerMove={(e) => {
-                    if (e.currentTarget.hasPointerCapture(e.pointerId))
-                      setBoundary(b, pointerTime(e));
-                  }}
-                >
-                  <span>{i ? "B" : "A"}</span>
-                </button>
-              ),
-          )}
-          {percent(position) >= 0 && percent(position) <= 100 && (
-            <div className="playhead" style={{ left: `${percent(position)}%` }}>
-              <i />
-            </div>
-          )}
+          </div>
         </div>
-        <div className="time-ruler">
-          {Array.from({ length: 5 }, (_, i) => (
-            <span key={i}>
-              {formatTime(viewStart + (viewDuration * i) / 4)}
+        <div className="transport" ref={transport}>
+          <div className="playback-buttons">
+            <button
+              className="icon-button"
+              aria-label="Torna all’inizio del passaggio"
+              disabled={!ready}
+              onClick={() => seek(segment.start)}
+            >
+              <SkipBack size={19} />
+            </button>
+            <button
+              className="play-button"
+              aria-label={playing ? "Pausa" : "Riproduci"}
+              disabled={!ready}
+              onClick={toggle}
+            >
+              {playing ? (
+                <Pause size={21} fill="currentColor" />
+              ) : (
+                <Play size={21} fill="currentColor" />
+              )}
+            </button>
+            <button
+              className={`icon-button ${project.loop ? "active" : ""}`}
+              aria-label="Loop A/B"
+              aria-pressed={project.loop}
+              onClick={() => update({ loop: !project.loop })}
+            >
+              <Repeat2 size={21} />
+            </button>
+            <span className="current-time" data-testid="position">
+              {formatTime(position, true)}
+              <small> / {formatTime(project.duration)}</small>
             </span>
-          ))}
+          </div>
+          <label className="speed-control">
+            <span>Velocità</span>
+            <select
+              aria-label="Velocità di riproduzione"
+              value={project.speed}
+              disabled={!pitch}
+              onChange={(e) => update({ speed: Number(e.target.value) })}
+            >
+              {[0.25, 0.5, 0.65, 0.75, 0.85, 1, 1.25, 1.5].map((speed) => (
+                <option key={speed} value={speed}>
+                  {speed.toFixed(2)}×
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
-      </div>
-      <div className="transport">
-        <div className="playback-buttons">
+        <div className="loop-details">
+          <div className="loop-inputs">
+            {(["start", "end"] as const).map((b, i) => (
+              <div className="boundary" key={b}>
+                <label>
+                  <span className="point-label">{i ? "B" : "A"}</span>
+                  <PointInput
+                    label={`Punto ${i ? "B" : "A"} in secondi`}
+                    max={project.duration}
+                    value={segment[b]}
+                    commit={(value) => setBoundary(b, value)}
+                  />
+                  <small>s</small>
+                </label>
+                <button
+                  aria-label={`Riduci punto ${i ? "B" : "A"} di 50 millisecondi`}
+                  onClick={() => setBoundary(b, segment[b] - 0.05)}
+                >
+                  <Minus size={13} />
+                </button>
+                <button
+                  aria-label={`Aumenta punto ${i ? "B" : "A"} di 50 millisecondi`}
+                  onClick={() => setBoundary(b, segment[b] + 0.05)}
+                >
+                  <Plus size={13} />
+                </button>
+              </div>
+            ))}
+          </div>
+          <span className="pitch-note">
+            <Volume2 size={14} />
+            {pitch ? "Intonazione originale" : "Rallentamento non supportato"}
+          </span>
+        </div>
+      </section>
+      {compact && (
+        <div
+          className="compact-player"
+          role="region"
+          aria-label="Player compatto"
+        >
+          <button
+            className="compact-title"
+            aria-label="Vai al player completo"
+            onClick={() =>
+              transport.current?.scrollIntoView({
+                block: "center",
+                behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+                  ? "instant"
+                  : "smooth",
+              })
+            }
+          >
+            <strong>{segment.title}</strong>
+            <small>
+              {formatTime(position, true)} · {formatTime(segment.start)}–
+              {formatTime(segment.end)}
+            </small>
+          </button>
           <button
             className="icon-button"
-            aria-label="Torna all’inizio del passaggio"
+            aria-label="Ricomincia dal player compatto"
             disabled={!ready}
             onClick={() => seek(segment.start)}
           >
-            <SkipBack size={19} />
+            <SkipBack size={18} />
           </button>
           <button
             className="play-button"
-            aria-label={playing ? "Pausa" : "Riproduci"}
+            aria-label={
+              playing
+                ? "Pausa dal player compatto"
+                : "Riproduci dal player compatto"
+            }
             disabled={!ready}
             onClick={toggle}
           >
             {playing ? (
-              <Pause size={21} fill="currentColor" />
+              <Pause size={19} fill="currentColor" />
             ) : (
-              <Play size={21} fill="currentColor" />
+              <Play size={19} fill="currentColor" />
             )}
           </button>
           <button
             className={`icon-button ${project.loop ? "active" : ""}`}
-            aria-label="Loop A/B"
+            aria-label="Loop dal player compatto"
             aria-pressed={project.loop}
             onClick={() => update({ loop: !project.loop })}
           >
-            <Repeat2 size={21} />
+            <Repeat2 size={20} />
           </button>
-          <span className="current-time" data-testid="position">
-            {formatTime(position, true)}
-            <small> / {formatTime(project.duration)}</small>
-          </span>
-        </div>
-        <label className="speed-control">
-          <span>Velocità</span>
           <select
-            aria-label="Velocità di riproduzione"
+            aria-label="Velocità del player compatto"
             value={project.speed}
             disabled={!pitch}
             onChange={(e) => update({ speed: Number(e.target.value) })}
@@ -454,42 +589,8 @@ export function Player({
               </option>
             ))}
           </select>
-        </label>
-      </div>
-      <div className="loop-details">
-        <div className="loop-inputs">
-          {(["start", "end"] as const).map((b, i) => (
-            <div className="boundary" key={b}>
-              <label>
-                <span className="point-label">{i ? "B" : "A"}</span>
-                <PointInput
-                  label={`Punto ${i ? "B" : "A"} in secondi`}
-                  max={project.duration}
-                  value={segment[b]}
-                  commit={(value) => setBoundary(b, value)}
-                />
-                <small>s</small>
-              </label>
-              <button
-                aria-label={`Riduci punto ${i ? "B" : "A"} di 50 millisecondi`}
-                onClick={() => setBoundary(b, segment[b] - 0.05)}
-              >
-                <Minus size={13} />
-              </button>
-              <button
-                aria-label={`Aumenta punto ${i ? "B" : "A"} di 50 millisecondi`}
-                onClick={() => setBoundary(b, segment[b] + 0.05)}
-              >
-                <Plus size={13} />
-              </button>
-            </div>
-          ))}
         </div>
-        <span className="pitch-note">
-          <Volume2 size={14} />
-          {pitch ? "Intonazione originale" : "Rallentamento non supportato"}
-        </span>
-      </div>
-    </section>
+      )}
+    </>
   );
 }

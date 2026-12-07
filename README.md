@@ -36,10 +36,16 @@ npm run preview     # verifica locale del bundle
 npm test            # invarianti di loop, accordi e validazione
 npx playwright install chromium webkit
 npm run test:e2e    # flusso reale nei browser e frequenza audio
+npm run test:pwa    # build Pages, uso offline e aggiornamenti
 ```
 
-## Prima versione
+## Funzionalità
 
+- Player compatto con play/pausa, ritorno ad A, loop e velocità quando i controlli principali escono dallo schermo, anche mentre si scrive.
+- Cestino persistente per progetti (audio incluso) e passaggi, con annullamento immediato e recupero dopo la riapertura.
+- Export della trascrizione completa in testo e PDF, con intervalli, accordatura, appunti, ritmo e tecniche.
+- Durate intero, metà, quarto, ottavo e sedicesimo, note puntate e pause per colonna; hammer-on, pull-off, slide, bending di tono/semitono e vibrato per nota. La durata resta non indicata finché non la scegli: i progetti precedenti mantengono le proprie note senza ritmi inventati. Il ritmo non genera audio o MIDI; le tecniche sono annotate accanto al tasto, con h/p/slide riferiti alla nota successiva sulla stessa corda.
+- Installazione come PWA e uso offline dopo il primo caricamento online, con tutti gli audio già importati. Gli aggiornamenti richiedono un clic esplicito, aspettano il salvataggio e fermano l’audio durante la riapertura.
 - Tema scuro attivo al primo avvio, selettore chiaro/scuro e preferenza salvata sul dispositivo.
 - Libreria con ricerca, preferiti, ordinamento, vista griglia o elenco e metadati modificabili.
 - Importazione audio fino a 80 MB, soggetta ai codec del browser e alla memoria disponibile. WAV PCM, MP3 e M4A sono i formati consigliati. L’importazione decodifica il file per validarlo e costruire la forma d’onda.
@@ -48,8 +54,18 @@ npm run test:e2e    # flusso reale nei browser e frequenza audio
 - Passaggi indipendenti con intervallo, nome, stato, appunti e tablatura.
 - Tablatura a sei corde: tasti 0–24, accordi nella stessa colonna, tastierino touch, navigazione tra corde e colonne, aggiunta/rimozione di colonne, annulla/ripeti (50 modifiche per sessione del passaggio).
 - Autosalvataggio in IndexedDB di progetti **e audio**, ripristino dell’ultimo progetto e dell’ultima posizione, velocità e loop.
-- Backup JSON con i file audio incorporati; importazione atomica e validata come copie, senza sovrascrivere il lavoro esistente. Limite del backup importato: 200 MB.
+- Backup JSON con i file audio incorporati; importazione atomica e validata come copie, senza sovrascrivere il lavoro esistente. Limite del backup importato: 200 MB. I nuovi backup sono versione 2, con ritmo e tecniche; i backup versione 1 restano importabili. Il backup include i progetti attivi e i loro passaggi nel cestino; ripristina prima i progetti eliminati per includere anche questi.
 - Demo con un arpeggio originale sintetizzato nell’app, senza file o musica di terzi.
+
+## Installazione e uso offline
+
+Nel menu laterale apri **Installa By Ear**. Su iPhone, in Safari: **Condividi → Aggiungi alla schermata Home**, quindi attiva **Apri come app** se disponibile. Su Mac, Safari offre **File → Aggiungi al Dock**; Chrome/Edge mostrano il comando Installa quando disponibile.
+
+Dopo il primo accesso online, il service worker conserva l’interfaccia, i font e il codice dell’export PDF. Gli audio restano in IndexedDB: puoi riascoltare offline i file che hai già importato. Se il browser elimina i dati del sito, può eliminare sia la copia offline sia l’archivio. L’installazione non sostituisce il backup.
+
+Quando appare **Aggiornamento disponibile**, apri il pannello e scegli **Aggiorna e riapri**. L’app non si ricarica da sola mentre stai lavorando. Su iPhone la versione nella Home potrebbe avere un archivio distinto da Safari: se necessario trasferisci i progetti con export/import del backup.
+
+Il cestino è locale e mantiene anche i file audio, quindi occupa spazio. L’export testo/PDF serve alla lettura della trascrizione e non include l’audio; per conservare tutto usa il backup JSON.
 
 ## Dati e servizi
 
@@ -65,9 +81,9 @@ Il repository GitHub ospita il codice, non l’archivio personale e non i file i
 
 React e TypeScript, Vite, `idb` per IndexedDB, audio HTML nativo e Web Audio solo per analizzare la forma d’onda. `model.ts` contiene il modello indipendente dalla UI; `storage.ts` gestisce archivio e backup. `Player.tsx` e `TabEditor.tsx` separano ascolto ed editing. CSS responsive ispirato al riferimento grafico fornito: barra laterale chiara, accento azzurro, libreria a schede.
 
-Possibili prossime fasi, non implementate: prova e rifinitura su iPhone reale; manifest, service worker e installazione PWA; eventuale sincronizzazione privata. Se si sceglierà la sincronizzazione, un singolo servizio come Supabase potrà coprire autenticazione email, database con regole per utente e bucket audio privato. Serviranno configurazione e verifica dei limiti/costi di spazio e traffico; nessuna chiave amministrativa dovrà entrare nel browser.
+Possibili prossime fasi, non implementate: prova e rifinitura delle nuove funzioni su iPhone reale; eventuale sincronizzazione privata. Se si sceglierà la sincronizzazione, un singolo servizio come Supabase potrà coprire autenticazione email, database con regole per utente e bucket audio privato. Serviranno configurazione e verifica dei limiti/costi di spazio e traffico; nessuna chiave amministrativa dovrà entrare nel browser.
 
-Non sono incluse trascrizione AI, separazione strumenti, funzioni social, integrazioni musicali, tecniche avanzate, notazione ritmica, audio offline tramite service worker o collaborazione concorrente tra schede. Utilizzare una sola scheda di modifica alla volta.
+Non sono incluse trascrizione AI, separazione strumenti, funzioni social, integrazioni musicali, riproduzione MIDI della tablatura o collaborazione concorrente tra schede. Utilizzare una sola scheda di modifica alla volta.
 
 ## Comandi
 
@@ -90,6 +106,7 @@ Da verificare su Safari su un **iPhone reale**:
 3. Loop a diverse lunghezze e velocità, precisione percepita e artefatti del time stretching.
 4. Maniglie, zoom, regolazione fine e tastierino, anche con la tastiera iOS aperta.
 5. Ripristino dopo chiusura/riapertura di Safari; export/import del backup dall’app File.
-6. Interruzioni, blocco schermo e cambio app: la riproduzione e il loop in background non sono garantiti.
+6. Installazione dalla Home, disponibilità offline e aggiornamenti della nuova versione.
+7. Interruzioni, blocco schermo e cambio app: la riproduzione e il loop in background non sono garantiti.
 
 Vedi [VERIFICATION.md](VERIFICATION.md) per i risultati della verifica eseguita.

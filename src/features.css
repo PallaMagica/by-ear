@@ -1,0 +1,340 @@
+:root {
+  --feature-bg: #fff;
+  --feature-soft: #f5fafc;
+  --feature-line: #dce8ee;
+  --feature-text: #526e7f;
+  --feature-muted: #829eaf;
+}
+:root[data-theme="dark"] {
+  --feature-bg: #222d37;
+  --feature-soft: #203441;
+  --feature-line: #3c586b;
+  --feature-text: #bdd9e9;
+  --feature-muted: #88adc3;
+}
+.workspace {
+  padding-bottom: 110px;
+}
+.compact-player {
+  position: fixed;
+  bottom: calc(16px + env(safe-area-inset-bottom) + var(--keyboard-inset, 0px));
+  left: 266px;
+  right: 24px;
+  max-width: 860px;
+  z-index: 35;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 17px;
+  border: 1px solid var(--feature-line);
+  border-radius: 14px;
+  background: var(--feature-bg);
+  box-shadow: 0 8px 36px #071a352a;
+  color: var(--feature-text);
+}
+.compact-title {
+  flex: 1;
+  min-width: 0;
+  display: block;
+  text-align: left;
+  padding: 0;
+}
+.compact-title strong {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  font-weight: 600;
+}
+.compact-title small {
+  display: block;
+  margin-top: 5px;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: var(--feature-muted);
+}
+.compact-player .icon-button {
+  min-width: 40px;
+  min-height: 44px;
+}
+.compact-player .play-button {
+  flex-shrink: 0;
+}
+.compact-player select {
+  min-height: 41px;
+  padding: 8px;
+  border-radius: 6px;
+  border: 1px solid var(--feature-line);
+  background: var(--feature-soft);
+  color: var(--feature-text);
+  font-size: 12px;
+}
+body:has(.modal-backdrop) :is(.compact-player, .undo-deletion) {
+  display: none;
+}
+.undo-deletion {
+  position: fixed;
+  z-index: 40;
+  bottom: calc(106px + env(safe-area-inset-bottom));
+  left: calc(50% + 100px);
+  transform: translateX(-50%);
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  max-width: 90vw;
+  width: max-content;
+  border: 1px solid var(--feature-line);
+  border-radius: 10px;
+  padding: 10px 12px 10px 16px;
+  background: var(--feature-bg);
+  box-shadow: 0 6px 25px #10283822;
+  color: var(--feature-text);
+  font-size: 11px;
+}
+.undo-deletion > span {
+  max-width: 230px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.undo-deletion > button:not(.icon-button) {
+  color: var(--cyan-dark);
+  min-height: 36px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.trash-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 24px;
+}
+.trash-list article {
+  display: flex;
+  gap: 14px;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--feature-soft);
+  border: 1px solid var(--feature-line);
+  padding: 13px;
+  border-radius: 8px;
+}
+.trash-list article > div {
+  min-width: 0;
+}
+.trash-list strong {
+  display: block;
+  font-size: 12px;
+  color: var(--feature-text);
+  overflow-wrap: anywhere;
+}
+.trash-list small {
+  display: block;
+  margin-top: 6px;
+  font-size: 10px;
+  color: var(--feature-muted);
+}
+.trash-list .small-button {
+  flex-shrink: 0;
+  min-height: 40px;
+}
+.notation-tools {
+  border-top: 1px solid var(--feature-line);
+  padding: 15px 21px;
+  background: var(--feature-soft);
+}
+.notation-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 13px;
+}
+.notation-heading > span {
+  color: var(--feature-muted);
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 1.3px;
+}
+.notation-heading small {
+  font-size: 9px;
+  color: var(--feature-muted);
+}
+.notation-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 9px;
+}
+.notation-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--feature-muted);
+  font-size: 10px;
+  flex: 1;
+  min-width: 115px;
+}
+.notation-fields .technique-field {
+  min-width: 190px;
+}
+.notation-fields select {
+  width: 100%;
+  max-width: 100%;
+  min-height: 36px;
+  font-size: 11px;
+  color: var(--feature-text);
+  background: var(--feature-bg);
+  border: 1px solid var(--feature-line);
+  padding: 7px;
+  border-radius: 5px;
+}
+.notation-fields button {
+  min-height: 36px;
+}
+.notation-tools > p {
+  font-size: 9px;
+  line-height: 1.8;
+  margin-top: 12px;
+  color: var(--feature-muted);
+}
+.column-number {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+}
+.column-number small {
+  color: var(--feature-muted);
+  font:
+    8px ui-monospace,
+    monospace;
+  min-height: 10px;
+}
+.tab-grid {
+  grid-template-rows: 37px repeat(6, 33px);
+}
+.note-technique {
+  position: absolute;
+  z-index: 2;
+  right: -2px;
+  top: 0;
+  font-size: 9px;
+  padding: 1px 2px;
+  border-radius: 2px;
+  background: var(--feature-bg);
+  color: var(--cyan-dark);
+  font-weight: 600;
+  pointer-events: none;
+}
+.rest-cell input {
+  opacity: 0.35;
+}
+.rest-cell::before {
+  opacity: 0.5;
+}
+.install-trigger > span {
+  min-width: 0;
+  font-size: 10px;
+}
+.install-trigger {
+  color: var(--cyan-dark);
+}
+@media (min-width: 1500px) {
+  .tab-grid {
+    grid-template-rows: 37px repeat(6, 38px);
+  }
+}
+@media (max-width: 1180px) {
+  .compact-player {
+    left: 236px;
+  }
+}
+@media (max-width: 700px) {
+  .compact-player {
+    left: 12px;
+    right: 12px;
+    bottom: calc(
+      10px + env(safe-area-inset-bottom) + var(--keyboard-inset, 0px)
+    );
+    gap: 5px;
+    padding: 10px;
+    border-radius: 12px;
+  }
+  .compact-title strong {
+    font-size: 10px;
+  }
+  .compact-title small {
+    font-size: 8px;
+  }
+  .compact-player .icon-button {
+    width: 33px;
+    min-width: 33px;
+  }
+  .compact-player .play-button {
+    width: 42px;
+    height: 42px;
+  }
+  .compact-player select {
+    width: 68px;
+    min-width: 68px;
+    font-size: 12px;
+  }
+  .undo-deletion {
+    left: 12px;
+    right: 12px;
+    transform: none;
+    width: auto;
+    max-width: none;
+    gap: 8px;
+    padding: 8px 10px;
+    font-size: 10px;
+  }
+  .undo-deletion > span {
+    flex: 1;
+    min-width: 0;
+  }
+  .undo-deletion > button:not(.icon-button) {
+    font-size: 10px;
+  }
+  .undo-deletion .icon-button {
+    width: 26px;
+    min-width: 26px;
+  }
+  .notation-tools {
+    padding: 17px;
+  }
+  .notation-fields label {
+    font-size: 10px;
+  }
+  .notation-fields select {
+    font-size: 16px;
+    min-height: 44px;
+  }
+  .notation-fields .technique-field {
+    flex-basis: 100%;
+  }
+  .notation-fields button {
+    min-height: 44px;
+    font-size: 10px;
+  }
+  .notation-tools > p {
+    font-size: 10px;
+  }
+  .tab-grid {
+    grid-template-rows: 40px repeat(6, 40px);
+  }
+  .note-technique {
+    top: 1px;
+    font-size: 10px;
+  }
+  .workspace-title-actions {
+    flex-wrap: wrap;
+    max-width: 68px;
+    justify-content: flex-end;
+  }
+  .install-trigger > span {
+    font-size: 11px;
+  }
+}

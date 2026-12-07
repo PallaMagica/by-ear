@@ -37,12 +37,16 @@ import {
   STATUS,
   formatTime,
   newSegment,
+  trashSegment,
+  restoreSegment,
   uid,
 } from "./model";
 import * as store from "./storage";
 import { decodeAudio, makeDemo } from "./audio";
 import { Player } from "./Player";
 import { TabEditor } from "./TabEditor";
+import { exportText, exportPDF } from "./export";
+import { InstallApp } from "./InstallApp";
 
 function MiniTab({ project }: { project: Project }) {
   const tab = project.segments[0].tab;
@@ -158,7 +162,7 @@ export default function App() {
     [layout, setLayout] = useState("grid"),
     [sidebar, setSidebar] = useState(false),
     [modal, setModal] = useState<
-      "new" | "help" | "storage" | "edit" | "delete" | null
+      "new" | "help" | "storage" | "edit" | "delete" | "trash" | "export" | null
     >(null);
   const [saveState, setSaveState] = useState<"saving" | "saved" | "error">(
       "saved",
@@ -171,6 +175,18 @@ export default function App() {
     [tuning, setTuning] = useState("E A D G B e"),
     [file, setFile] = useState<File | null>(null);
   const [sort, setSort] = useState("recent");
+  const [deletedProjects, setDeletedProjects] = useState<Project[]>([]);
+  const [undoDeletion, setUndoDeletion] = useState<{
+    projectId: string;
+    segmentId?: string;
+    title: string;
+  } | null>(null);
+  useEffect(() => {
+    store
+      .listDeletedProjects()
+      .then(setDeletedProjects)
+      .catch(() => setError("Impossibile leggere il cestino."));
+  }, []);
   const backupInput = useRef<HTMLInputElement>(null),
     revision = useRef(0),
     projectsRef = useRef(projects);
@@ -262,6 +278,34 @@ export default function App() {
     setFile(null);
     setModal("new");
   };
+  function recoverSegment(projectId: string, segmentId: string) {
+    setProjects((list) =>
+      list.map((p) => (p.id === projectId ? restoreSegment(p, segmentId) : p)),
+    );
+    setActiveId(projectId);
+    setUndoDeletion(null);
+    setModal(null);
+    setToast("Passaggio ripristinato.");
+  }
+  async function recoverProject(project: Project) {
+    setBusy(true);
+    try {
+      const restored = await store.restoreProject(project);
+      setProjects((list) => [restored, ...list]);
+      setDeletedProjects((list) => list.filter((p) => p.id !== project.id));
+      setActiveId(restored.id);
+      setUndoDeletion(null);
+      setModal(null);
+      setToast("Progetto e audio ripristinati.");
+    } catch {
+      setError("Ripristino non riuscito. Il progetto resta nel cestino.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  const deletedPassages = projects.flatMap((p) =>
+    (p.deletedSegments ?? []).map((d) => ({ ...d, project: p })),
+  );
   function navigate(next: string) {
     setView(next);
     setActiveId(null);
@@ -412,6 +456,17 @@ export default function App() {
             </button>
           ))}
         </nav>
+        <button
+          className="nav-item"
+          onClick={() => {
+            setModal("trash");
+            setSidebar(false);
+          }}
+        >
+          <Trash2 size={18} />
+          <span>Cestino</span>
+          <small>{deletedProjects.length + deletedPassages.length}</small>
+        </button>
         <div className="sidebar-divider" />
         <div className="nav-label">
           SUL LEGGIO <span>{Math.min(4, projects.length)}</span>
@@ -440,6 +495,7 @@ export default function App() {
             ))}
         </div>
         <div className="sidebar-bottom">
+          <InstallApp canUpdate={saveState === "saved"} />
           <div className="practice-note">
             <Headphones size={22} />
             <p>
@@ -555,6 +611,14 @@ export default function App() {
               </div>
               <div className="workspace-title-actions">
                 <button
+                  className="icon-button"
+                  aria-label="Esporta tablatura"
+                  title="Esporta tablatura"
+                  onClick={() => setModal("export")}
+                >
+                  <Download size={19} />
+                </button>
+                <button
                   className={`icon-button ${active.favorite ? "favorite" : ""}`}
                   aria-label={
                     active.favorite
@@ -605,7 +669,7 @@ export default function App() {
                   key={`${active.id}-${segment.id}`}
                   segment={segment}
                   tuning={active.tuning}
-                  onChange={(tab) => patchSegment({ tab })}
+                  onChange={patchSegment}
                 />
               </div>
               <aside className="segment-side">
@@ -737,12 +801,17 @@ export default function App() {
                       aria-label="Elimina passaggio"
                       disabled={active.segments.length <= 1}
                       onClick={() => {
-                        const remaining = active.segments.filter(
-                          (s) => s.id !== segment.id,
+                        setProjects((list) =>
+                          list.map((p) =>
+                            p.id === active.id
+                              ? trashSegment(p, segment.id)
+                              : p,
+                          ),
                         );
-                        patchProject(active.id, {
-                          segments: remaining,
-                          activeSegmentId: remaining[0].id,
+                        setUndoDeletion({
+                          projectId: active.id,
+                          segmentId: segment.id,
+                          title: segment.title,
                         });
                       }}
                     >
@@ -992,6 +1061,33 @@ export default function App() {
           }
         }}
       />
+      {undoDeletion && (
+        <div className="undo-deletion" role="status">
+          <span>“{undoDeletion.title}” nel cestino.</span>
+          <button
+            disabled={busy}
+            onClick={() => {
+              if (undoDeletion.segmentId)
+                recoverSegment(undoDeletion.projectId, undoDeletion.segmentId);
+              else {
+                const project = deletedProjects.find(
+                  (p) => p.id === undoDeletion.projectId,
+                );
+                if (project) void recoverProject(project);
+              }
+            }}
+          >
+            Annulla eliminazione
+          </button>
+          <button
+            className="icon-button"
+            aria-label="Chiudi annullamento"
+            onClick={() => setUndoDeletion(null)}
+          >
+            <X size={15} />
+          </button>
+        </div>
+      )}
       {toast && (
         <div className="toast" role="status">
           <Check size={17} />
@@ -1018,7 +1114,11 @@ export default function App() {
                     ? "Guida"
                     : modal === "delete"
                       ? "Elimina progetto"
-                      : "Archivio e backup"
+                      : modal === "trash"
+                        ? "Cestino"
+                        : modal === "export"
+                          ? "Esporta tablatura"
+                          : "Archivio e backup"
             }
             onKeyDown={(e) => {
               if (e.key === "Escape" && !busy) setModal(null);
@@ -1141,6 +1241,103 @@ export default function App() {
                   </button>
                 </form>
               </>
+            ) : modal === "trash" ? (
+              <>
+                <span className="modal-icon">
+                  <Trash2 size={25} />
+                </span>
+                <span className="eyebrow">CESTINO LOCALE</span>
+                <h2>Una seconda possibilità.</h2>
+                <p>
+                  Progetti, audio e passaggi eliminati restano qui anche dopo la
+                  chiusura dell’app. Ripristinali quando vuoi.
+                </p>
+                <div className="trash-list">
+                  {deletedProjects.map((p) => (
+                    <article key={p.id}>
+                      <div>
+                        <strong>{p.title}</strong>
+                        <small>Progetto · audio incluso</small>
+                      </div>
+                      <button
+                        className="small-button"
+                        disabled={busy}
+                        onClick={() => void recoverProject(p)}
+                        aria-label={`Ripristina progetto ${p.title}`}
+                      >
+                        Ripristina
+                      </button>
+                    </article>
+                  ))}
+                  {deletedPassages.map((d) => (
+                    <article key={`${d.project.id}-${d.segment.id}`}>
+                      <div>
+                        <strong>{d.segment.title}</strong>
+                        <small>Passaggio · {d.project.title}</small>
+                      </div>
+                      <button
+                        className="small-button"
+                        disabled={d.project.segments.length >= 1000}
+                        aria-label={`Ripristina passaggio ${d.segment.title}`}
+                        onClick={() =>
+                          recoverSegment(d.project.id, d.segment.id)
+                        }
+                      >
+                        Ripristina
+                      </button>
+                    </article>
+                  ))}
+                </div>
+                {!deletedProjects.length && !deletedPassages.length && (
+                  <div className="info-box">Il cestino è vuoto.</div>
+                )}
+                <p className="fine-print">
+                  Il cestino occupa spazio su questo dispositivo. Per includere
+                  un progetto eliminato nel backup, ripristinalo prima.
+                </p>
+              </>
+            ) : modal === "export" && active ? (
+              <>
+                <span className="modal-icon">
+                  <Download size={25} />
+                </span>
+                <span className="eyebrow">PORTA LE NOTE CON TE</span>
+                <h2>La tua trascrizione, fuori da qui.</h2>
+                <p>
+                  Esporta tutti i passaggi di “{active.title}”, con accordatura,
+                  intervalli audio, appunti, ritmo e tecniche.
+                </p>
+                <button
+                  className="primary-button wide"
+                  onClick={() => {
+                    exportText(active);
+                    setToast("Tablatura esportata in testo.");
+                  }}
+                >
+                  Scarica testo (.txt)
+                </button>
+                <button
+                  className="secondary-button wide"
+                  disabled={busy}
+                  onClick={async () => {
+                    setBusy(true);
+                    try {
+                      await exportPDF(active);
+                      setToast("Tablatura esportata in PDF.");
+                    } catch {
+                      setError("Esportazione PDF non riuscita. Riprova.");
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                >
+                  Scarica PDF
+                </button>
+                <p className="fine-print">
+                  I file non contengono l’audio e non sostituiscono il backup
+                  completo. Su iPhone li trovi nei download o nell’app File.
+                </p>
+              </>
             ) : modal === "storage" ? (
               <>
                 <span className="modal-icon">
@@ -1186,9 +1383,8 @@ export default function App() {
                 </span>
                 <h2>Eliminare questo taccuino?</h2>
                 <p>
-                  Verranno rimossi “{active?.title}”, i suoi passaggi e il file
-                  audio da questo browser. Puoi esportare prima un backup
-                  dall’archivio.
+                  “{active?.title}”, i suoi passaggi e l’audio verranno spostati
+                  nel cestino locale. Potrai ripristinarli in qualsiasi momento.
                 </p>
                 <button
                   className="danger-button wide"
@@ -1197,7 +1393,12 @@ export default function App() {
                     if (!active) return;
                     setBusy(true);
                     try {
-                      await store.removeProject(active.id);
+                      const archived = await store.archiveProject(active);
+                      setDeletedProjects((list) => [archived, ...list]);
+                      setUndoDeletion({
+                        projectId: active.id,
+                        title: active.title,
+                      });
                       setProjects((list) =>
                         list.filter((p) => p.id !== active.id),
                       );
@@ -1264,8 +1465,8 @@ export default function App() {
                 <p className="fine-print">
                   Su iPhone, tocca Play per avviare l’audio. Il loop funziona
                   con l’app in primo piano e non è garantito a schermo bloccato.
-                  La tablatura è un taccuino di posizioni, senza notazione
-                  ritmica.
+                  Puoi annotare ritmo e tecniche ed esportarli in testo o PDF.
+                  Il ritmo annotato non genera una riproduzione MIDI.
                 </p>
               </>
             )}

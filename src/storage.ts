@@ -7,9 +7,25 @@ const db = openDB("by-ear", 1, {
   },
 });
 export async function listProjects(): Promise<Project[]> {
-  return (await (await db).getAll("projects")).sort(
-    (a, b) => b.updatedAt - a.updatedAt,
-  );
+  return (await (await db).getAll("projects"))
+    .filter((p) => !p.deletedAt)
+    .sort((a, b) => b.updatedAt - a.updatedAt);
+}
+export async function listDeletedProjects(): Promise<Project[]> {
+  return (await (await db).getAll("projects"))
+    .filter((p) => p.deletedAt)
+    .sort((a, b) => b.deletedAt - a.deletedAt);
+}
+export async function archiveProject(project: Project): Promise<Project> {
+  const archived = { ...project, deletedAt: Date.now() };
+  await saveProjects([archived]);
+  return archived;
+}
+export async function restoreProject(project: Project): Promise<Project> {
+  const restored = { ...project, updatedAt: Date.now() };
+  delete restored.deletedAt;
+  await saveProjects([restored]);
+  return restored;
 }
 export async function saveProjects(projects: Project[]) {
   const tx = (await db).transaction("projects", "readwrite");
@@ -58,7 +74,7 @@ export async function exportBackup(projects: Project[]) {
     }),
   );
   const url = URL.createObjectURL(
-    new Blob([JSON.stringify({ version: 1, app: "by-ear", items })], {
+    new Blob([JSON.stringify({ version: 2, app: "by-ear", items })], {
       type: "application/json",
     }),
   );
@@ -73,8 +89,9 @@ export async function importBackup(file: File): Promise<Project[]> {
     throw new Error("Backup troppo grande (massimo 200 MB).");
   const data = JSON.parse(await file.text());
   if (
+    !data ||
     data.app !== "by-ear" ||
-    data.version !== 1 ||
+    ![1, 2].includes(data.version) ||
     !Array.isArray(data.items) ||
     data.items.length > 1000
   )
@@ -85,6 +102,7 @@ export async function importBackup(file: File): Promise<Project[]> {
   }[] = [];
   for (const item of data.items) {
     if (
+      !item ||
       !validateProject(item.project) ||
       typeof item.audio !== "string" ||
       !/^data:[^;,]*;base64,[A-Za-z0-9+/=\r\n]+$/.test(item.audio)
