@@ -1,6 +1,6 @@
 # Verifica della prima versione
 
-Verifica locale del 7 dicembre 2026, macOS Apple Silicon, Node 26.13.1. La CI è configurata per Node 24 su Ubuntu; questi risultati descrivono l’esecuzione locale.
+Verifica locale del 7 dicembre 2026, macOS Apple Silicon, Node 26.13.1. La CI è configurata per Node 24 su macOS; questi risultati descrivono l’esecuzione locale.
 
 ## Esito
 
@@ -42,3 +42,7 @@ Questa prova verifica il comportamento reale del segnale nel browser automatizza
 Sul dispositivo reale occorre verificare: selezione file da File, codec e memoria con brani lunghi; primo avvio con gesto utente; qualità del rallentamento e discontinuità del loop; auricolari e cambi di uscita; maniglie e tastierino con tastiera iOS; backup nell’app File; riapertura di Safari, interruzioni e blocco schermo. Il loop in background e a schermo bloccato non è garantito.
 
 Il loop usa seek del media element e controlli del clock nel browser: i punti possono essere regolati di 50 ms, ma non si garantiscono continuità campione per campione o precisione temporale equivalente a una DAW.
+
+## Pubblicazione GitHub Pages
+
+La build per Pages viene preparata con `GITHUB_PAGES=true` per risolvere script, CSS, font e icona sotto `/by-ear/`. Il workflow pubblica solo dopo le verifiche sui push a `main`. Le prove audio della CI usano macOS: nella prima esecuzione su Linux, WebKit manteneva la frequenza anche quando il controllo positivo disattivava `preservesPitch`; la stessa prova è passata su macOS, senza ridurne le asserzioni.

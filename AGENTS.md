@@ -58,4 +58,4 @@ Per modifiche solo alla documentazione sono sufficienti il controllo di formatta
 
 Formattazione: Prettier. Aggiornare la documentazione quando cambia il comportamento, senza attribuire a una verifica precedente risultati su codice diverso.
 
-GitHub ospita il codice. GitHub Desktop gestisce il checkout locale. La pubblicazione web tramite GitHub Pages è una configurazione separata e non è attualmente attiva: non dichiarare che l'app sia già disponibile tramite un link pubblico.
+GitHub ospita il codice. GitHub Desktop gestisce il checkout locale. Il workflow `.github/workflows/checks.yml` prepara la build per `/by-ear/` con `GITHUB_PAGES=true` e pubblica su GitHub Pages dopo il superamento delle verifiche, soltanto sui push a `main`. La funzionalità Pages deve essere abilitata nelle impostazioni del repository. Verificare l'esito del deployment e l'URL prima di dichiarare che una versione è online. La pubblicazione non sincronizza i dati dei browser.

@@ -13,7 +13,22 @@ npm ci
 npm run dev
 ```
 
-Apri l’indirizzo indicato da Vite. Per provare l’app sull’iPhone nella stessa rete, usa l’indirizzo di rete del Mac e la porta mostrata da Vite. Il Mac deve essere acceso e il firewall deve consentire la connessione. Per un uso stabile serve successivamente un hosting HTTPS; questo repository non pubblica automaticamente l’app.
+Apri l’indirizzo indicato da Vite. Per provare l’app sull’iPhone nella stessa rete, usa l’indirizzo di rete del Mac e la porta mostrata da Vite. Il Mac deve essere acceso e il firewall deve consentire la connessione.
+
+## Uso senza Terminale
+
+GitHub Pages è abilitato per questo repository pubblico. Il workflow pubblica l’app all’indirizzo <https://pallamagica.github.io/by-ear/> dopo il superamento delle verifiche sui push a `main`. Apri il link nel browser del Mac o dell’iPhone: non serve tenere acceso il Mac.
+
+La pubblicazione contiene il codice e la demo originale. I file audio importati e i progetti restano nel browser di ciascun dispositivo; non vengono caricati su GitHub e non si sincronizzano. L’archivio della versione locale è distinto da quello online: per trasferire il lavoro usa il backup.
+
+Il workflow `.github/workflows/checks.yml` compila con `GITHUB_PAGES=true`, che imposta il percorso Vite `/by-ear/`, esegue i test su macOS e pubblica l’artefatto `dist/` su Pages. Per un controllo locale della stessa build:
+
+```sh
+GITHUB_PAGES=true npm run build
+GITHUB_PAGES=true npm run preview
+```
+
+Apri `/by-ear/` sull’indirizzo del server di preview. Lo sviluppo ordinario con `npm run dev` continua a usare il percorso `/`.
 
 ```sh
 npm run build       # TypeScript e bundle di produzione in dist/
@@ -44,13 +59,13 @@ L’archivio è separato per browser, dispositivo e origine (protocollo, host, p
 
 I dati del browser possono essere rimossi dalle impostazioni, in navigazione privata o per pressione sullo spazio. Viene richiesta la persistenza dello storage dove disponibile, ma non è una garanzia: esporta i backup regolarmente. Lo stato “Salvato sul dispositivo” compare dopo la conferma della transazione IndexedDB. Le modifiche vengono scritte subito; durante la riproduzione la posizione viene aggiornata circa ogni 700 ms, oltre che alla pausa e al cambio di visibilità.
 
-Il repository GitHub ospita il codice, non l’archivio personale e non i file importati. Non sono previsti costi di servizi per questa versione; l’eventuale hosting e la sincronizzazione saranno decisioni successive.
+Il repository GitHub ospita il codice, non l’archivio personale e non i file importati. L’hosting usa GitHub Pages con repository pubblico, senza servizi a pagamento configurati. La sincronizzazione resta una decisione successiva.
 
 ## Architettura e fasi successive
 
 React e TypeScript, Vite, `idb` per IndexedDB, audio HTML nativo e Web Audio solo per analizzare la forma d’onda. `model.ts` contiene il modello indipendente dalla UI; `storage.ts` gestisce archivio e backup. `Player.tsx` e `TabEditor.tsx` separano ascolto ed editing. CSS responsive ispirato al riferimento grafico fornito: barra laterale chiara, accento azzurro, libreria a schede.
 
-Possibili prossime fasi, non implementate: prova e rifinitura su iPhone reale; hosting HTTPS; manifest, service worker e installazione PWA; eventuale sincronizzazione privata. Se si sceglierà la sincronizzazione, un singolo servizio come Supabase potrà coprire autenticazione email, database con regole per utente e bucket audio privato. Serviranno configurazione e verifica dei limiti/costi di spazio e traffico; nessuna chiave amministrativa dovrà entrare nel browser.
+Possibili prossime fasi, non implementate: prova e rifinitura su iPhone reale; manifest, service worker e installazione PWA; eventuale sincronizzazione privata. Se si sceglierà la sincronizzazione, un singolo servizio come Supabase potrà coprire autenticazione email, database con regole per utente e bucket audio privato. Serviranno configurazione e verifica dei limiti/costi di spazio e traffico; nessuna chiave amministrativa dovrà entrare nel browser.
 
 Non sono incluse trascrizione AI, separazione strumenti, funzioni social, integrazioni musicali, tecniche avanzate, notazione ritmica, audio offline tramite service worker o collaborazione concorrente tra schede. Utilizzare una sola scheda di modifica alla volta.
 
