@@ -2,7 +2,16 @@
 
 # By Ear
 
-Un taccuino personale per trascrivere brani per chitarra a orecchio. Audio, loop, tablatura e appunti collegati, con interfaccia in italiano per Mac e iPhone.
+By Ear is a personal notebook for transcribing six-string guitar music by ear. Listen, repeat a passage, write tablature, and save your work in one place. The interface is in Italian, with responsive layouts for Mac and iPhone.
+
+[Open By Ear](https://pallamagica.github.io/by-ear/)
+
+- Import your own audio, view its waveform, set A/B loops, and slow playback down while preserving pitch.
+- Keep separate passages with six-string tablature, chords, notes, and optional rhythm and playing-technique annotations. Rhythm annotations do not generate audio or MIDI.
+- Export transcriptions as text or PDF, recover deleted projects and passages from a local trash, and install the app for offline use after the first online visit.
+- Projects and imported audio stay in your browser on each device. No account or cloud sync is provided; use manual backups, including audio, to transfer or preserve your work.
+
+Browser support for audio formats and available storage varies. A/B loops use media playback seeking and are not sample-accurate; background playback on iPhone is not guaranteed. The detailed usage, setup, and verification notes below are in Italian.
 
 ## Avvio
 
