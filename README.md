@@ -1,5 +1,80 @@
-<img src="assets/icon.svg" width="64" height="64" alt="">
+<img src="public/icon.svg" width="56" height="56" alt="By Ear">
 
-# By ear
+# By Ear
 
-Created in [T3 Code](https://t3.codes).
+Un taccuino personale per trascrivere brani per chitarra a orecchio. Audio, loop, tablatura e appunti collegati, con interfaccia in italiano per Mac e iPhone.
+
+## Avvio
+
+Richiede Node.js 22.12+ (consigliato Node 24).
+
+```sh
+npm ci
+npm run dev
+```
+
+Apri l’indirizzo indicato da Vite. Per provare l’app sull’iPhone nella stessa rete, usa l’indirizzo di rete del Mac e la porta mostrata da Vite. Il Mac deve essere acceso e il firewall deve consentire la connessione. Per un uso stabile serve successivamente un hosting HTTPS; questo repository non pubblica automaticamente l’app.
+
+```sh
+npm run build       # TypeScript e bundle di produzione in dist/
+npm run preview     # verifica locale del bundle
+npm test            # invarianti di loop, accordi e validazione
+npx playwright install chromium webkit
+npm run test:e2e    # flusso reale nei browser e frequenza audio
+```
+
+## Prima versione
+
+- Tema scuro attivo al primo avvio, selettore chiaro/scuro e preferenza salvata sul dispositivo.
+- Libreria con ricerca, preferiti, ordinamento, vista griglia o elenco e metadati modificabili.
+- Importazione audio fino a 80 MB, soggetta ai codec del browser e alla memoria disponibile. WAV PCM, MP3 e M4A sono i formati consigliati. L’importazione decodifica il file per validarlo e costruire la forma d’onda.
+- Forma d’onda dal file reale, ricerca della posizione, zoom fino a 16×, loop A/B con maniglie e campi in secondi. I pulsanti ± modificano i punti di 50 ms; il loop minimo è 100 ms.
+- Riproduzione da 0.25× a 1.5× con `HTMLMediaElement.preservesPitch = true`.
+- Passaggi indipendenti con intervallo, nome, stato, appunti e tablatura.
+- Tablatura a sei corde: tasti 0–24, accordi nella stessa colonna, tastierino touch, navigazione tra corde e colonne, aggiunta/rimozione di colonne, annulla/ripeti (50 modifiche per sessione del passaggio).
+- Autosalvataggio in IndexedDB di progetti **e audio**, ripristino dell’ultimo progetto e dell’ultima posizione, velocità e loop.
+- Backup JSON con i file audio incorporati; importazione atomica e validata come copie, senza sovrascrivere il lavoro esistente. Limite del backup importato: 200 MB.
+- Demo con un arpeggio originale sintetizzato nell’app, senza file o musica di terzi.
+
+## Dati e servizi
+
+**La sincronizzazione è stata rimandata su richiesta.** Nessun account, Supabase, analytics o altro servizio esterno è configurato. Font e risorse dell’app sono inclusi nel bundle; nessun CDN è necessario a runtime.
+
+L’archivio è separato per browser, dispositivo e origine (protocollo, host, porta). Aprire l’app sull’iPhone non mostra automaticamente i progetti del Mac. Il backup consente il trasferimento manuale. Un backup contiene l’audio: non commetterlo su GitHub.
+
+I dati del browser possono essere rimossi dalle impostazioni, in navigazione privata o per pressione sullo spazio. Viene richiesta la persistenza dello storage dove disponibile, ma non è una garanzia: esporta i backup regolarmente. Lo stato “Salvato sul dispositivo” compare dopo la conferma della transazione IndexedDB. Le modifiche vengono scritte subito; durante la riproduzione la posizione viene aggiornata circa ogni 700 ms, oltre che alla pausa e al cambio di visibilità.
+
+Il repository GitHub ospita il codice, non l’archivio personale e non i file importati. Non sono previsti costi di servizi per questa versione; l’eventuale hosting e la sincronizzazione saranno decisioni successive.
+
+## Architettura e fasi successive
+
+React e TypeScript, Vite, `idb` per IndexedDB, audio HTML nativo e Web Audio solo per analizzare la forma d’onda. `model.ts` contiene il modello indipendente dalla UI; `storage.ts` gestisce archivio e backup. `Player.tsx` e `TabEditor.tsx` separano ascolto ed editing. CSS responsive ispirato al riferimento grafico fornito: barra laterale chiara, accento azzurro, libreria a schede.
+
+Possibili prossime fasi, non implementate: prova e rifinitura su iPhone reale; hosting HTTPS; manifest, service worker e installazione PWA; eventuale sincronizzazione privata. Se si sceglierà la sincronizzazione, un singolo servizio come Supabase potrà coprire autenticazione email, database con regole per utente e bucket audio privato. Serviranno configurazione e verifica dei limiti/costi di spazio e traffico; nessuna chiave amministrativa dovrà entrare nel browser.
+
+Non sono incluse trascrizione AI, separazione strumenti, funzioni social, integrazioni musicali, tecniche avanzate, notazione ritmica, audio offline tramite service worker o collaborazione concorrente tra schede. Utilizzare una sola scheda di modifica alla volta.
+
+## Comandi
+
+- **Spazio**: play/pausa; **L**: loop. Non intercettati mentre si scrive nei campi.
+- Nella tablatura: **frecce** per spostarsi, numeri per i tasti, **Invio** per la colonna successiva (corda successiva in modalità accordo), **⌘/Ctrl+Z** annulla e **⌘/Ctrl+Shift+Z** ripeti.
+- Su touch: seleziona la corda/cella e usa i pulsanti dei tasti. In modalità accordo il tastierino resta sulla colonna; altrimenti avanza dopo ogni nota.
+
+## Verifica e limiti audio
+
+I test Playwright coprono Chromium, WebKit desktop e WebKit con viewport/touch iPhone. Quest’ultimo **non è un iPhone reale**.
+
+Il test del rallentamento importa un WAV a 440 Hz, riproduce il file attraverso il player e misura la frequenza tramite un analizzatore FFT Web Audio. Controlla che resti circa 440 Hz a 0.5× e che scenda a circa 220 Hz disattivando esplicitamente la correzione, come controllo positivo. Non equivale a una valutazione soggettiva della qualità su ogni brano o velocità.
+
+Il loop usa il clock del media element, `requestAnimationFrame`, `timeupdate` e `ended`. Il test osserva almeno due ritorni reali a A durante la riproduzione. È un loop da studio, **non un loop campione per campione**: seek e time stretching possono creare una breve discontinuità. Non si garantiscono latenza o continuità con l’app in background.
+
+Da verificare su Safari su un **iPhone reale**:
+
+1. Importazione da File, in particolare MP3/M4A lunghi, e memoria disponibile.
+2. Primo Play dopo un tocco, pausa/ripresa, auricolari e cambio uscita audio.
+3. Loop a diverse lunghezze e velocità, precisione percepita e artefatti del time stretching.
+4. Maniglie, zoom, regolazione fine e tastierino, anche con la tastiera iOS aperta.
+5. Ripristino dopo chiusura/riapertura di Safari; export/import del backup dall’app File.
+6. Interruzioni, blocco schermo e cambio app: la riproduzione e il loop in background non sono garantiti.
+
+Vedi [VERIFICATION.md](VERIFICATION.md) per i risultati della verifica eseguita.

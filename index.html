@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="it" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#1b2027" />
+    <script>
+      try {
+        if (localStorage.getItem("by-ear-theme") === "light") {
+          document.documentElement.dataset.theme = "light";
+          document.querySelector('meta[name="theme-color"]').content =
+            "#ffffff";
+        }
+      } catch {}
+    </script>
+    <meta
+      name="description"
+      content="Il tuo taccuino per trascrivere la musica a orecchio. Audio, tablatura e idee, nello stesso posto."
+    />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <title>By Ear — Il tuo taccuino musicale</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
